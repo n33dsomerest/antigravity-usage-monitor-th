@@ -37,6 +37,10 @@ import {
   isCarbonModelIdentifier,
   resolveModelInfo,
 } from './model-pricing.mjs';
+import {
+  readLiveStateSnapshot,
+  resolveConversationActiveModel,
+} from './orchestrator-tracker.mjs';
 import { getCloudStatus, pricingCatalogRevision } from './pricing-catalog.mjs';
 import { buildOfficialQuotaPools } from './quota-pools.mjs';
 import {
@@ -1647,6 +1651,20 @@ export async function buildTelemetryPayloadInternal(
     });
   }
 
+  const liveStateSnapshot = readLiveStateSnapshot();
+  const activeModelStatusNowMs = Date.now();
+  const activeConvModelStatus = resolveConversationActiveModel({
+    cascadeId: activeCascadeId,
+    isRunning: activeConvSummary?.status === 'CASCADE_RUN_STATUS_RUNNING',
+    enrichedSteps: enrichedActiveSteps,
+    liveActivity: mainAgentTelemetry.liveActivity || null,
+    subagentSummaries: subAgentTelemetries,
+    dynamicModelMap,
+    liveStateSnapshot,
+    lastModifiedMs: activeConvSummary?.groupLastModifiedMs || activeConvSummary?.lastModifiedMs || 0,
+    nowMs: activeModelStatusNowMs,
+  });
+
   const finalPayload = {
     timestamp: new Date().toISOString(),
     uiBundleVersion,
@@ -1673,6 +1691,22 @@ export async function buildTelemetryPayloadInternal(
       const qStats = getConversationQuickStats(c);
       const rawSubs = Array.isArray(c.subagents) ? c.subagents : [];
       const runningSubCount = rawSubs.filter((s) => s.status === 'CASCADE_RUN_STATUS_RUNNING').length;
+      const isCurrentActiveConv =
+        activeCascadeId &&
+        String(c.cascadeId || '').toLowerCase() === String(activeCascadeId).toLowerCase();
+      const convActiveModelStatus = isCurrentActiveConv
+        ? activeConvModelStatus
+        : resolveConversationActiveModel({
+            cascadeId: c.cascadeId,
+            isRunning: c.status === 'CASCADE_RUN_STATUS_RUNNING',
+            enrichedSteps: Array.isArray(c.steps) ? c.steps : [],
+            liveActivity: c.liveActivity || null,
+            subagentSummaries: rawSubs,
+            dynamicModelMap,
+            liveStateSnapshot,
+            lastModifiedMs: c.groupLastModifiedMs || c.lastModifiedMs || 0,
+            nowMs: activeModelStatusNowMs,
+          });
       return {
         cascadeId: c.cascadeId,
         title: c.title,
@@ -1697,6 +1731,7 @@ export async function buildTelemetryPayloadInternal(
         contextLimitTokens: qStats.contextLimitTokens,
         contextTotalTokens: qStats.contextTotalTokens,
         contextBreakdown: qStats.contextBreakdown || null,
+        activeModelStatus: convActiveModelStatus,
         sessionCostUsd: qStats.sessionCostUsd,
         sessionUnpricedCalls: qStats.sessionUnpricedCalls,
       };
@@ -1707,6 +1742,7 @@ export async function buildTelemetryPayloadInternal(
       isRunning: activeConvSummary?.status === 'CASCADE_RUN_STATUS_RUNNING',
       status: activeConvSummary?.status || 'IDLE',
       liveActivity: mainAgentTelemetry.liveActivity || null,
+      activeModelStatus: activeConvModelStatus,
       stepCount: enrichedActiveSteps.length,
       hasSubagents: subAgentTelemetries.length > 0,
       subagentCount: subAgentTelemetries.length,

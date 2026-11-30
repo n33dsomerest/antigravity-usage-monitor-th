@@ -231,6 +231,7 @@ export function resolveSelectedModelContextLimit(modelLabel, telemetry) {
 }
 
 export const CLIENT_OVERVIEW_MODULE_KEYS = Object.freeze([
+  'active_model',
   'metrics',
   'context',
   'quotas',
@@ -244,7 +245,7 @@ export const DEFAULT_CLIENT_OVERVIEW_MODULES = Object.freeze([
   'live_tasks',
 ]);
 
-export const DEFAULT_CLIENT_HOVER_MODULES = Object.freeze(['context', 'quotas']);
+export const DEFAULT_CLIENT_HOVER_MODULES = Object.freeze(['active_model', 'context', 'quotas']);
 
 export const CLIENT_OVERVIEW_METRIC_KEYS = Object.freeze([
   'tps',
@@ -424,12 +425,12 @@ export function normalizeClientHoverModules(raw) {
     allowedKeys: CLIENT_OVERVIEW_MODULE_KEYS,
     defaultItems: DEFAULT_CLIENT_HOVER_MODULES,
     minLen: 0,
-    maxLen: 4,
+    maxLen: CLIENT_OVERVIEW_MODULE_KEYS.length,
   });
 }
 
 /**
- * 1..4 
+ * 1..5 
  *
  * @param {unknown} raw
  * @returns {string[]}
@@ -439,7 +440,7 @@ export function normalizeClientOverviewModules(raw) {
     allowedKeys: CLIENT_OVERVIEW_MODULE_KEYS,
     defaultItems: DEFAULT_CLIENT_OVERVIEW_MODULES,
     minLen: 1,
-    maxLen: 4,
+    maxLen: CLIENT_OVERVIEW_MODULE_KEYS.length,
   });
 }
 
@@ -678,6 +679,27 @@ function isEquivalentTelemetry(prev, next) {
   if (
     pAct?.liveActivity?.signature !== nAct?.liveActivity?.signature ||
     pAct?.liveActivity?.startedAtMs !== nAct?.liveActivity?.startedAtMs
+  ) {
+    return false;
+  }
+  const pAms = pAct?.activeModelStatus;
+  const nAms = nAct?.activeModelStatus;
+  if (
+    pAms?.isRunning !== nAms?.isRunning ||
+    pAms?.isEmpty !== nAms?.isEmpty ||
+    pAms?.isOrchestrated !== nAms?.isOrchestrated ||
+    pAms?.baseModel !== nAms?.baseModel ||
+    pAms?.effortLabel !== nAms?.effortLabel ||
+    pAms?.phase !== nAms?.phase ||
+    pAms?.callsInPhase !== nAms?.callsInPhase ||
+    pAms?.currentActivity !== nAms?.currentActivity ||
+    pAms?.handoffFrom?.displayName !== nAms?.handoffFrom?.displayName ||
+    pAms?.handoffFrom?.phase !== nAms?.handoffFrom?.phase ||
+    pAms?.startedAtMs !== nAms?.startedAtMs ||
+    pAms?.updatedAtMs !== nAms?.updatedAtMs ||
+    (pAms?.runningSubagents?.length || 0) !== (nAms?.runningSubagents?.length || 0) ||
+    pAms?.runningSubagents?.[0]?.displayName !== nAms?.runningSubagents?.[0]?.displayName ||
+    pAms?.runningSubagents?.[0]?.role !== nAms?.runningSubagents?.[0]?.role
   ) {
     return false;
   }
@@ -1037,6 +1059,14 @@ function isEquivalentTelemetry(prev, next) {
       pConvs[i]?.contextUsedPct !== nConvs[i]?.contextUsedPct ||
       pConvs[i]?.contextLimitTokens !== nConvs[i]?.contextLimitTokens ||
       pConvs[i]?.contextTotalTokens !== nConvs[i]?.contextTotalTokens ||
+      pConvs[i]?.activeModelStatus?.isRunning !== nConvs[i]?.activeModelStatus?.isRunning ||
+      pConvs[i]?.activeModelStatus?.baseModel !== nConvs[i]?.activeModelStatus?.baseModel ||
+      pConvs[i]?.activeModelStatus?.effortLabel !== nConvs[i]?.activeModelStatus?.effortLabel ||
+      pConvs[i]?.activeModelStatus?.phase !== nConvs[i]?.activeModelStatus?.phase ||
+      pConvs[i]?.activeModelStatus?.currentActivity !== nConvs[i]?.activeModelStatus?.currentActivity ||
+      pConvs[i]?.activeModelStatus?.updatedAtMs !== nConvs[i]?.activeModelStatus?.updatedAtMs ||
+      (pConvs[i]?.activeModelStatus?.runningSubagents?.length || 0) !==
+        (nConvs[i]?.activeModelStatus?.runningSubagents?.length || 0) ||
       pConvs[i]?.contextBreakdown?.assistantTokens !== nConvs[i]?.contextBreakdown?.assistantTokens ||
       pConvs[i]?.contextBreakdown?.toolResultsTokens !== nConvs[i]?.contextBreakdown?.toolResultsTokens ||
       pConvs[i]?.contextBreakdown?.userInputTokens !== nConvs[i]?.contextBreakdown?.userInputTokens ||

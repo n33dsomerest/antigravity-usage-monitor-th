@@ -1,0 +1,37 @@
+{
+  "usage-monitor": {
+    "PreInvocation": [
+      {
+        "type": "command",
+        "command": "node ./hooks/active-model-hook.mjs",
+        "timeout": 5
+      }
+    ],
+    "PostInvocation": [
+      {
+        "type": "command",
+        "command": "node ./hooks/active-model-hook.mjs",
+        "timeout": 5
+      }
+    ],
+    "PostToolUse": [
+      {
+        "matcher": "exit_plan_mode|enter_plan_mode|invoke_subagent|swarm",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "node ./hooks/active-model-hook.mjs",
+            "timeout": 5
+          }
+        ]
+      }
+    ],
+    "Stop": [
+      {
+        "type": "command",
+        "command": "node ./hooks/active-model-hook.mjs",
+        "timeout": 5
+      }
+    ]
+  }
+}

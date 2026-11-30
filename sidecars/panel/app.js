@@ -362,10 +362,39 @@ const I18N_MESSAGES_EN_US = Object.freeze({
   'multi.inspectSessionTitle': 'Inspect session in monitor: {title}',
 
   // Live Overview & Widgets
+  'module.active_model': 'Active Model',
   'module.metrics': 'Live Metrics',
   'module.context': 'Context Window',
   'module.quotas': 'Available Quotas',
   'module.live_tasks': 'Live Running Tasks',
+
+  // Active Model Widget
+  'activeModel.running': 'Running',
+  'activeModel.runningElapsed': 'Running · {elapsed}',
+  'activeModel.lastRan': 'Last ran',
+  'activeModel.lastRanAgo': 'Last ran · {ago}',
+  'activeModel.waitingShort': 'Waiting',
+  'activeModel.waitingPrompt': 'Waiting for prompt...',
+  'activeModel.detecting': 'Detecting model...',
+  'activeModel.justNow': 'just now',
+  'activeModel.agoSec': '{sec}s ago',
+  'activeModel.agoMin': '{min}m ago',
+  'activeModel.agoHour': '{hour}h ago',
+  'activeModel.agoDay': '{day}d ago',
+  'activeModel.phase.plan': 'Plan',
+  'activeModel.phase.execute': 'Execute',
+  'activeModel.phase.review': 'Review',
+  'activeModel.phase.direct': 'Direct',
+  'activeModel.after.plan': 'after planning',
+  'activeModel.after.execute': 'after execution',
+  'activeModel.after.review': 'after review',
+  'activeModel.after.direct': 'from previous',
+  'activeModel.handoffFrom': 'Handed off from {model} ({after})',
+  'activeModel.activityRunning': 'Running {activity}',
+  'activeModel.lastTool': 'Last: {activity}',
+  'activeModel.callsInPhase': '{count} calls in phase',
+  'activeModel.subagentOne': '+1 Subagent: {detail}',
+  'activeModel.subagentMany': '+{count} Subagents: {detail} (+{extra})',
 
   // Capsule Slot Metric Options
   'capMetric.context': 'Context Usage (%)',
@@ -911,10 +940,39 @@ const I18N_MESSAGES_TH_TH = Object.freeze({
   'multi.inspectSessionTitle': 'ดูรายละเอียดแชท: {title}',
 
   // Live Overview & Widgets
+  'module.active_model': 'Active Model',
   'module.metrics': 'ค่าเรียลไทม์',
   'module.context': 'Context Window',
   'module.quotas': 'โควต้าคงเหลือ',
   'module.live_tasks': 'งานที่กำลังรัน',
+
+  // Active Model Widget
+  'activeModel.running': 'กำลังทำงาน',
+  'activeModel.runningElapsed': 'กำลังทำงาน · {elapsed}',
+  'activeModel.lastRan': 'รันล่าสุด',
+  'activeModel.lastRanAgo': 'รันล่าสุด · {ago}',
+  'activeModel.waitingShort': 'รอเริ่มคำสั่ง',
+  'activeModel.waitingPrompt': 'รอเริ่มคำสั่ง...',
+  'activeModel.detecting': 'กำลังตรวจจับโมเดล...',
+  'activeModel.justNow': 'เมื่อสักครู่',
+  'activeModel.agoSec': '{sec} วินาทีก่อน',
+  'activeModel.agoMin': '{min} นาทีก่อน',
+  'activeModel.agoHour': '{hour} ชม. ก่อน',
+  'activeModel.agoDay': '{day} วันก่อน',
+  'activeModel.phase.plan': 'Plan',
+  'activeModel.phase.execute': 'Execute',
+  'activeModel.phase.review': 'Review',
+  'activeModel.phase.direct': 'Direct',
+  'activeModel.after.plan': 'หลังวางแผน',
+  'activeModel.after.execute': 'หลังลงมือทำ',
+  'activeModel.after.review': 'หลังตรวจสอบ',
+  'activeModel.after.direct': 'จากรอบก่อน',
+  'activeModel.handoffFrom': 'รับช่วงต่อจาก {model} ({after})',
+  'activeModel.activityRunning': 'กำลังรัน {activity}',
+  'activeModel.lastTool': 'ล่าสุด: {activity}',
+  'activeModel.callsInPhase': 'เรียกในเฟสนี้ {count} ครั้ง',
+  'activeModel.subagentOne': '+1 Subagent: {detail}',
+  'activeModel.subagentMany': '+{count} Subagents: {detail} (+{extra})',
 
   // Capsule Slot Metric Options
   'capMetric.context': 'การใช้ Context (%)',
@@ -2900,6 +2958,7 @@ function resolveSelectedModelContextLimit(modelLabel, telemetry) {
 }
 
 const CLIENT_OVERVIEW_MODULE_KEYS = Object.freeze([
+  'active_model',
   'metrics',
   'context',
   'quotas',
@@ -2913,7 +2972,7 @@ const DEFAULT_CLIENT_OVERVIEW_MODULES = Object.freeze([
   'live_tasks',
 ]);
 
-const DEFAULT_CLIENT_HOVER_MODULES = Object.freeze(['context', 'quotas']);
+const DEFAULT_CLIENT_HOVER_MODULES = Object.freeze(['active_model', 'context', 'quotas']);
 
 const CLIENT_OVERVIEW_METRIC_KEYS = Object.freeze([
   'tps',
@@ -3093,12 +3152,12 @@ function normalizeClientHoverModules(raw) {
     allowedKeys: CLIENT_OVERVIEW_MODULE_KEYS,
     defaultItems: DEFAULT_CLIENT_HOVER_MODULES,
     minLen: 0,
-    maxLen: 4,
+    maxLen: CLIENT_OVERVIEW_MODULE_KEYS.length,
   });
 }
 
 /**
- * 1..4 
+ * 1..5 
  *
  * @param {unknown} raw
  * @returns {string[]}
@@ -3108,7 +3167,7 @@ function normalizeClientOverviewModules(raw) {
     allowedKeys: CLIENT_OVERVIEW_MODULE_KEYS,
     defaultItems: DEFAULT_CLIENT_OVERVIEW_MODULES,
     minLen: 1,
-    maxLen: 4,
+    maxLen: CLIENT_OVERVIEW_MODULE_KEYS.length,
   });
 }
 
@@ -3347,6 +3406,27 @@ function isEquivalentTelemetry(prev, next) {
   if (
     pAct?.liveActivity?.signature !== nAct?.liveActivity?.signature ||
     pAct?.liveActivity?.startedAtMs !== nAct?.liveActivity?.startedAtMs
+  ) {
+    return false;
+  }
+  const pAms = pAct?.activeModelStatus;
+  const nAms = nAct?.activeModelStatus;
+  if (
+    pAms?.isRunning !== nAms?.isRunning ||
+    pAms?.isEmpty !== nAms?.isEmpty ||
+    pAms?.isOrchestrated !== nAms?.isOrchestrated ||
+    pAms?.baseModel !== nAms?.baseModel ||
+    pAms?.effortLabel !== nAms?.effortLabel ||
+    pAms?.phase !== nAms?.phase ||
+    pAms?.callsInPhase !== nAms?.callsInPhase ||
+    pAms?.currentActivity !== nAms?.currentActivity ||
+    pAms?.handoffFrom?.displayName !== nAms?.handoffFrom?.displayName ||
+    pAms?.handoffFrom?.phase !== nAms?.handoffFrom?.phase ||
+    pAms?.startedAtMs !== nAms?.startedAtMs ||
+    pAms?.updatedAtMs !== nAms?.updatedAtMs ||
+    (pAms?.runningSubagents?.length || 0) !== (nAms?.runningSubagents?.length || 0) ||
+    pAms?.runningSubagents?.[0]?.displayName !== nAms?.runningSubagents?.[0]?.displayName ||
+    pAms?.runningSubagents?.[0]?.role !== nAms?.runningSubagents?.[0]?.role
   ) {
     return false;
   }
@@ -3706,6 +3786,14 @@ function isEquivalentTelemetry(prev, next) {
       pConvs[i]?.contextUsedPct !== nConvs[i]?.contextUsedPct ||
       pConvs[i]?.contextLimitTokens !== nConvs[i]?.contextLimitTokens ||
       pConvs[i]?.contextTotalTokens !== nConvs[i]?.contextTotalTokens ||
+      pConvs[i]?.activeModelStatus?.isRunning !== nConvs[i]?.activeModelStatus?.isRunning ||
+      pConvs[i]?.activeModelStatus?.baseModel !== nConvs[i]?.activeModelStatus?.baseModel ||
+      pConvs[i]?.activeModelStatus?.effortLabel !== nConvs[i]?.activeModelStatus?.effortLabel ||
+      pConvs[i]?.activeModelStatus?.phase !== nConvs[i]?.activeModelStatus?.phase ||
+      pConvs[i]?.activeModelStatus?.currentActivity !== nConvs[i]?.activeModelStatus?.currentActivity ||
+      pConvs[i]?.activeModelStatus?.updatedAtMs !== nConvs[i]?.activeModelStatus?.updatedAtMs ||
+      (pConvs[i]?.activeModelStatus?.runningSubagents?.length || 0) !==
+        (nConvs[i]?.activeModelStatus?.runningSubagents?.length || 0) ||
       pConvs[i]?.contextBreakdown?.assistantTokens !== nConvs[i]?.contextBreakdown?.assistantTokens ||
       pConvs[i]?.contextBreakdown?.toolResultsTokens !== nConvs[i]?.contextBreakdown?.toolResultsTokens ||
       pConvs[i]?.contextBreakdown?.userInputTokens !== nConvs[i]?.contextBreakdown?.userInputTokens ||
@@ -9588,6 +9676,318 @@ function resolveOverviewMetricCell(metricKey, cellCtx = {}) {
   };
 }
 
+// --- src/components/widgets/ActiveModelWidget.js ---
+/**
+ * @fileoverview Standalone decoupled Active Model Widget (`ActiveModelWidget.js`).
+ *
+ * Displays the real running model, effort level, Model Orchestrator phase
+ * (`Plan` / `Execute` / `Review` / `Direct`), handoff/activity context, and
+ * a compact running-subagent line when subagents are active.
+ */
+
+
+function formatRelativeAgo(updatedAtMs, nowMs) {
+  const ts = Number(updatedAtMs || 0);
+  if (!Number.isFinite(ts) || ts <= 0) return '';
+  const diffSec = Math.max(0, Math.floor((nowMs - ts) / 1000));
+  if (diffSec < 15) return t('activeModel.justNow');
+  if (diffSec < 60) return t('activeModel.agoSec', { sec: diffSec });
+  const mins = Math.floor(diffSec / 60);
+  if (mins < 60) return t('activeModel.agoMin', { min: mins });
+  const hrs = Math.floor(mins / 60);
+  if (hrs < 24) return t('activeModel.agoHour', { hour: hrs });
+  const days = Math.floor(hrs / 24);
+  return t('activeModel.agoDay', { day: days });
+}
+
+function getPhaseLabel(phase) {
+  switch (phase) {
+    case 'plan':
+      return t('activeModel.phase.plan');
+    case 'execute':
+      return t('activeModel.phase.execute');
+    case 'review':
+      return t('activeModel.phase.review');
+    default:
+      return t('activeModel.phase.direct');
+  }
+}
+
+function getAfterPhaseLabel(phase) {
+  switch (phase) {
+    case 'plan':
+      return t('activeModel.after.plan');
+    case 'execute':
+      return t('activeModel.after.execute');
+    case 'review':
+      return t('activeModel.after.review');
+    default:
+      return t('activeModel.after.direct');
+  }
+}
+
+const ActiveModelWidget = defineComponent({
+  name: 'ActiveModelWidget',
+  setup({ props, onCleanup }) {
+    const isVisibleFn =
+      typeof props.isVisibleFn === 'function' ? props.isVisibleFn : () => true;
+
+    const titleTextEl = h('span', { text: t('module.active_model') });
+    const statusDotIcon = createSvgIcon('dot', { size: 9 });
+    const statusDotWrap = h('span', { className: 'active-model-dot' }, [statusDotIcon]);
+    const statusTextEl = h('span', {
+      className: 'active-model-status-text text-mono',
+      text: t('activeModel.waitingShort'),
+    });
+
+    const modelNameEl = h('strong', {
+      className: 'active-model-name is-empty',
+      text: t('activeModel.waitingPrompt'),
+    });
+    const effortBadgeEl = h('span', {
+      className: 'active-model-effort',
+      hidden: true,
+      text: '',
+    });
+    const phaseBadgeEl = h('span', {
+      className: 'active-model-phase phase-direct',
+      hidden: true,
+      text: '',
+    });
+
+    const metaLineEl = h('div', {
+      className: 'active-model-meta',
+      hidden: true,
+      text: '',
+    });
+
+    const subagentIcon = createSvgIcon('dot', { size: 8 });
+    patchClasses(subagentIcon, { 'is-pulsing': true });
+    const subagentTextEl = h('span', { className: 'active-model-sub-text', text: '' });
+    const subagentBarEl = h(
+      'div',
+      { className: 'active-model-subagents', hidden: true },
+      [h('span', { className: 'active-model-sub-dot' }, [subagentIcon]), subagentTextEl]
+    );
+
+    const panelEl = h('section', { className: 'panel active-model-panel' }, [
+      h('div', { className: 'panel-header' }, [
+        h('span', { className: 'panel-title' }, [
+          createSvgIcon('bolt', { size: 13 }),
+          titleTextEl,
+        ]),
+        h('span', { className: 'panel-meta active-model-status' }, [
+          statusDotWrap,
+          statusTextEl,
+        ]),
+      ]),
+      h('div', { className: 'active-model-main' }, [
+        h('div', { className: 'active-model-identity' }, [modelNameEl, effortBadgeEl]),
+        phaseBadgeEl,
+      ]),
+      metaLineEl,
+      subagentBarEl,
+    ]);
+
+    let latestStatus = null;
+    let tickTimer = null;
+    let lastLocale = getEffectiveLocale();
+
+    function refreshStatusTime() {
+      if (!latestStatus) return;
+      const nowMs = Date.now();
+      if (latestStatus.isEmpty) {
+        patchText(statusTextEl, t('activeModel.waitingShort'));
+        return;
+      }
+      if (latestStatus.isRunning) {
+        const startMs = Number(latestStatus.startedAtMs || latestStatus.updatedAtMs || 0);
+        if (startMs > 0) {
+          const elapsedSec = Math.max(0, (nowMs - startMs) / 1000);
+          patchText(
+            statusTextEl,
+            t('activeModel.runningElapsed', { elapsed: formatElapsedSec(elapsedSec) })
+          );
+        } else {
+          patchText(statusTextEl, t('activeModel.running'));
+        }
+        return;
+      }
+      const ago = formatRelativeAgo(latestStatus.updatedAtMs, nowMs);
+      patchText(
+        statusTextEl,
+        ago ? t('activeModel.lastRanAgo', { ago }) : t('activeModel.lastRan')
+      );
+    }
+
+    function pauseTicker() {
+      if (tickTimer) {
+        clearInterval(tickTimer);
+        tickTimer = null;
+      }
+    }
+
+    function ensureTicker() {
+      const shouldTick = Boolean(
+        isVisibleFn() && latestStatus && !latestStatus.isEmpty && latestStatus.isRunning
+      );
+      if (!shouldTick) {
+        pauseTicker();
+        return;
+      }
+      if (!tickTimer) {
+        tickTimer = setInterval(refreshStatusTime, 1000);
+      }
+    }
+
+    function resumeTicker() {
+      refreshStatusTime();
+      ensureTicker();
+    }
+
+    function update({ data } = {}) {
+      const curLocale = getEffectiveLocale();
+      if (curLocale !== lastLocale) {
+        lastLocale = curLocale;
+        patchText(titleTextEl, t('module.active_model'));
+      }
+
+      const ac = data?.activeConversation || null;
+      const raw = ac?.activeModelStatus || null;
+      const fallbackModel = String(
+        ac?.activeModelLabel || ac?.activeModelUpstream || ac?.activeModelShort || ''
+      ).trim();
+      const isFallbackUnknown =
+        !fallbackModel || /^(?:unknown|unknown model|auto|orchestrator)$/i.test(fallbackModel);
+
+      const status = raw || {
+        isRunning: Boolean(ac?.isRunning),
+        isEmpty: isFallbackUnknown && !ac?.isRunning,
+        isOrchestrated: false,
+        baseModel: isFallbackUnknown ? '' : fallbackModel,
+        effort: '',
+        effortLabel: '',
+        displayName: isFallbackUnknown ? '' : fallbackModel,
+        phase: 'direct',
+        callsInPhase: 0,
+        handoffFrom: null,
+        currentActivity: '',
+        startedAtMs: Number(ac?.liveActivity?.startedAtMs || 0),
+        updatedAtMs: 0,
+        runningSubagents: [],
+      };
+
+      latestStatus = status;
+
+      const isRunning = Boolean(status.isRunning);
+      const isEmpty = Boolean(status.isEmpty);
+      const phase = status.phase || 'direct';
+
+      patchClasses(panelEl, { 'is-running': isRunning, 'is-empty': isEmpty });
+      patchClasses(statusDotWrap, { 'is-running': isRunning, 'is-idle': !isRunning && !isEmpty });
+      patchClasses(statusDotIcon, { 'is-pulsing': isRunning });
+
+      refreshStatusTime();
+      ensureTicker();
+
+      // Main identity row
+      if (isEmpty) {
+        patchText(modelNameEl, t('activeModel.waitingPrompt'));
+        patchClasses(modelNameEl, { 'is-empty': true });
+        patchAttr(effortBadgeEl, 'hidden', true);
+        patchAttr(phaseBadgeEl, 'hidden', true);
+      } else {
+        const modelText = status.baseModel || t('activeModel.detecting');
+        patchText(modelNameEl, modelText);
+        patchClasses(modelNameEl, { 'is-empty': !status.baseModel });
+
+        const effortText = String(status.effortLabel || '').trim();
+        patchAttr(effortBadgeEl, 'hidden', !effortText);
+        if (effortText) {
+          patchText(effortBadgeEl, effortText);
+        }
+
+        patchAttr(phaseBadgeEl, 'hidden', false);
+        patchText(phaseBadgeEl, getPhaseLabel(phase));
+        patchClasses(phaseBadgeEl, {
+          'phase-plan': phase === 'plan',
+          'phase-execute': phase === 'execute',
+          'phase-review': phase === 'review',
+          'phase-direct': phase !== 'plan' && phase !== 'execute' && phase !== 'review',
+        });
+      }
+
+      // Secondary context line (handoff / live tool activity / call count)
+      const metaParts = [];
+      if (!isEmpty) {
+        if (status.handoffFrom?.kind === 'model' && status.handoffFrom.displayName) {
+          metaParts.push(
+            t('activeModel.handoffFrom', {
+              model: status.handoffFrom.displayName,
+              after: getAfterPhaseLabel(status.handoffFrom.phase),
+            })
+          );
+        }
+        const rawActivity = String(status.currentActivity || '').trim();
+        const translatedActivity = rawActivity ? translateLiveActivityText(rawActivity) : '';
+        if (isRunning && translatedActivity) {
+          metaParts.push(t('activeModel.activityRunning', { activity: translatedActivity }));
+        } else if (status.isOrchestrated && Number(status.callsInPhase) > 0) {
+          metaParts.push(t('activeModel.callsInPhase', { count: Number(status.callsInPhase) }));
+        } else if (!isRunning && !metaParts.length && translatedActivity) {
+          metaParts.push(t('activeModel.lastTool', { activity: translatedActivity }));
+        }
+      }
+
+      const metaText = metaParts.join(' · ');
+      patchAttr(metaLineEl, 'hidden', !metaText);
+      if (metaText) {
+        patchText(metaLineEl, metaText);
+        patchAttr(metaLineEl, 'title', metaText);
+      }
+
+      // Compact 1-line running subagent indicator (only shown when subagents are actively running)
+      const subs = Array.isArray(status.runningSubagents) ? status.runningSubagents : [];
+      if (subs.length > 0) {
+        const first = subs[0];
+        const subModel = first.baseModel
+          ? first.effortLabel
+            ? `${first.baseModel} (${first.effortLabel})`
+            : first.baseModel
+          : '';
+        const primaryDesc = subModel ? `${first.role} · ${subModel}` : first.role;
+        const summary =
+          subs.length === 1
+            ? t('activeModel.subagentOne', { detail: primaryDesc })
+            : t('activeModel.subagentMany', {
+                count: subs.length,
+                detail: primaryDesc,
+                extra: subs.length - 1,
+              });
+        patchText(subagentTextEl, summary);
+        patchAttr(subagentBarEl, 'title', summary);
+        patchAttr(subagentBarEl, 'hidden', false);
+      } else {
+        patchAttr(subagentBarEl, 'hidden', true);
+      }
+    }
+
+    onCleanup(() => {
+      pauseTicker();
+    });
+
+    return {
+      el: panelEl,
+      refs: {
+        panelEl,
+        update,
+        pauseTicker,
+        resumeTicker,
+      },
+    };
+  },
+});
+
 // --- src/components/widgets/MetricMatrixWidget.js ---
 /**
  * @fileoverview Standalone decoupled Metric Matrix Widget (`MetricMatrixWidget.js`).
@@ -11002,6 +11402,7 @@ const LiveActivityWidget = defineComponent({
 
 
 const OVERVIEW_WIDGET_KEYS = Object.freeze([
+  'active_model',
   'metrics',
   'context',
   'quotas',
@@ -11009,6 +11410,12 @@ const OVERVIEW_WIDGET_KEYS = Object.freeze([
 ]);
 
 const OVERVIEW_WIDGET_REGISTRY = Object.freeze({
+  active_model: {
+    key: 'active_model',
+    labelKey: 'module.active_model',
+    create: ({ mode, isVisibleFn, preview }) =>
+      ActiveModelWidget({ mode, isVisibleFn, preview }),
+  },
   metrics: {
     key: 'metrics',
     labelKey: 'module.metrics',
@@ -13048,6 +13455,37 @@ function buildStructurePreviewTelemetry(baseSettings = {}, draftOverrides = {}) 
       cascadeId: 'mock-preview-conv',
       title: sessionTitle,
       hasSubagents: true,
+      activeModelStatus: {
+        isRunning: true,
+        isEmpty: false,
+        isOrchestrated: true,
+        baseModel: 'Gemini 4 Hydrogen',
+        effort: 'high',
+        effortLabel: 'High',
+        displayName: 'Gemini 4 Hydrogen (High)',
+        phase: 'execute',
+        callsInPhase: 3,
+        handoffFrom: {
+          kind: 'model',
+          baseModel: 'Gemini 4 Neon',
+          effortLabel: 'XHigh',
+          displayName: 'Gemini 4 Neon (XHigh)',
+          phase: 'plan',
+        },
+        currentActivity: 'run_command',
+        startedAtMs: Date.now() - 12_000,
+        updatedAtMs: Date.now() - 1_000,
+        source: 'hook',
+        runningSubagents: [
+          {
+            cascadeId: 'mock-sub-1',
+            role: subRole,
+            baseModel: 'Gemini 3.8 Flash',
+            effortLabel: '',
+            displayName: 'Gemini 3.8 Flash',
+          },
+        ],
+      },
       agents: [mainAgent, subAgent1],
       aggregated,
       recentSteps: mockSteps,
@@ -14703,7 +15141,7 @@ const SettingsStructureTab = defineComponent({
       items: draftHoverModules,
       options: getOverviewModuleOptions(),
       minItems: 0,
-      maxItems: 4,
+      maxItems: 5,
       emptyHintText: t('settings.str.hoverEmptyHint'),
       addBtnTextFn: (count, max) => t('settings.str.addHoverModule', { count, max }),
       onPreview: (previewItems) => {
@@ -14803,7 +15241,7 @@ const SettingsStructureTab = defineComponent({
       items: draftOverviewModules,
       options: getOverviewModuleOptions(),
       minItems: 1,
-      maxItems: 4,
+      maxItems: 5,
       addBtnTextFn: (count, max) => t('settings.str.addOverviewModule', { count, max }),
       onPreview: (previewItems) => {
         draftOverviewModules = normalizeClientOverviewModules(previewItems);
@@ -22198,6 +22636,23 @@ function mountWindowOverlay() {
           totalTokens: 0,
           activeModelShort: selectedModel?.label || '',
           activeModelUpstream: selectedModel?.label || '',
+          activeModelStatus: {
+            isRunning: false,
+            isEmpty: true,
+            isOrchestrated: false,
+            baseModel: '',
+            effort: '',
+            effortLabel: '',
+            displayName: '',
+            phase: 'direct',
+            callsInPhase: 0,
+            handoffFrom: null,
+            currentActivity: '',
+            startedAtMs: 0,
+            updatedAtMs: 0,
+            source: 'none',
+            runningSubagents: [],
+          },
           context: {
             totalTokens: 0,
             limitTokens: emptyLimit,
@@ -22238,6 +22693,7 @@ function mountWindowOverlay() {
             totalTokens: conv.totalTokens ?? 0,
             activeModelShort: selectedModel?.label || conv.modelShort || '',
             activeModelUpstream: selectedModel?.label || conv.modelUpstream || conv.modelShort || '',
+            activeModelStatus: conv.activeModelStatus || null,
             context: {
               ...(conv.contextBreakdown || conv.context || {}),
               totalTokens: ctxTotal,

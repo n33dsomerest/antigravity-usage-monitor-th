@@ -1,6 +1,6 @@
 /**
  * @fileoverview Offline pricing catalog reload + optional Read-Only GitHub Release notifier.
- * Strictly points to Lavich99/antigravity-usage-monitor-th releases/latest (GET only).
+ * Strictly points to n33dsomerest/antigravity-usage-monitor-th releases/latest (GET only).
  * Never downloads archives, runs git, or modifies installed plugin files.
  */
 
@@ -19,7 +19,7 @@ import {
   rebuildActiveCatalog,
 } from './pricing-catalog.mjs';
 
-export const RELEASE_REPO_SLUG = 'Lavich99/antigravity-usage-monitor-th';
+export const RELEASE_REPO_SLUG = 'n33dsomerest/antigravity-usage-monitor-th';
 export const RELEASE_CHECK_API_URL = `https://api.github.com/repos/${RELEASE_REPO_SLUG}/releases/latest`;
 export const RELEASE_PAGE_URL = `https://github.com/${RELEASE_REPO_SLUG}/releases/latest`;
 const RELEASE_PAGE_PREFIX = `https://github.com/${RELEASE_REPO_SLUG}/releases/`;

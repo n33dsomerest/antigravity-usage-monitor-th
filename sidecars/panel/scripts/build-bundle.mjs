@@ -473,6 +473,7 @@ export function buildBundle() {
     'src/components/charts/TrendAreaChart.js',
     'src/components/charts/SessionStepCharts.js',
     'src/registries/metricRegistry.js',
+    'src/components/widgets/ActiveModelWidget.js',
     'src/components/widgets/MetricMatrixWidget.js',
     'src/components/widgets/ContextWindowWidget.js',
     'src/components/widgets/QuotaPoolsWidget.js',

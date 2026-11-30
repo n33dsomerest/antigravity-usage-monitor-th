@@ -44,6 +44,7 @@ export const MIN_TOPBAR_SLOTS = 1;
 export const MAX_TOPBAR_SLOTS = 2;
 
 export const OVERVIEW_MODULE_KEYS = Object.freeze([
+  'active_model',
   'metrics',
   'context',
   'quotas',
@@ -57,7 +58,9 @@ export const DEFAULT_OVERVIEW_MODULES = Object.freeze([
   'live_tasks',
 ]);
 
-export const DEFAULT_HOVER_MODULES = Object.freeze(['context', 'quotas']);
+export const HOVER_MODULES_SCHEMA_VERSION = 2;
+
+export const DEFAULT_HOVER_MODULES = Object.freeze(['active_model', 'context', 'quotas']);
 
 export const OVERVIEW_METRIC_KEYS = Object.freeze([
   'tps',
@@ -519,6 +522,7 @@ export const DEFAULT_SETTINGS_SCHEMA = Object.freeze({
   showTopbarMultiSession: false,
   quotaDisplayMode: 'left',
   topbarCapsuleSlots: DEFAULT_TOPBAR_SLOTS,
+  hoverModulesVersion: HOVER_MODULES_SCHEMA_VERSION,
   hoverModules: DEFAULT_HOVER_MODULES,
   overviewModules: DEFAULT_OVERVIEW_MODULES,
   overviewMetrics: DEFAULT_OVERVIEW_METRICS,
@@ -556,6 +560,7 @@ export function createDefaultSettingsObject() {
     showTopbarMultiSession: DEFAULT_SETTINGS_SCHEMA.showTopbarMultiSession,
     quotaDisplayMode: DEFAULT_SETTINGS_SCHEMA.quotaDisplayMode,
     topbarCapsuleSlots: [...DEFAULT_TOPBAR_SLOTS],
+    hoverModulesVersion: HOVER_MODULES_SCHEMA_VERSION,
     hoverModules: [...DEFAULT_HOVER_MODULES],
     overviewModules: [...DEFAULT_OVERVIEW_MODULES],
     overviewMetrics: [...DEFAULT_OVERVIEW_METRICS],
@@ -589,6 +594,16 @@ export function normalizeFullSettings(rawInput) {
     safeRaw.modelDisplayMode,
     safeRaw.showUpstreamModel
   );
+  const rawHoverVersion = Number(safeRaw.hoverModulesVersion || 0);
+  let normalizedHoverModules = normalizeHoverModules(safeRaw.hoverModules);
+  if (
+    rawHoverVersion < HOVER_MODULES_SCHEMA_VERSION &&
+    normalizedHoverModules.length === 2 &&
+    normalizedHoverModules[0] === 'context' &&
+    normalizedHoverModules[1] === 'quotas'
+  ) {
+    normalizedHoverModules = [...DEFAULT_HOVER_MODULES];
+  }
   return {
     language: normalizeLanguageSetting(safeRaw.language),
     themeAccent: normalizeThemeAccent(safeRaw.themeAccent),
@@ -621,7 +636,8 @@ export function normalizeFullSettings(rawInput) {
         : safeRaw.showTopbarMultiSession !== false,
     quotaDisplayMode: normalizeQuotaDisplayMode(safeRaw.quotaDisplayMode),
     topbarCapsuleSlots: normalizeTopbarCapsuleSlots(safeRaw.topbarCapsuleSlots),
-    hoverModules: normalizeHoverModules(safeRaw.hoverModules),
+    hoverModulesVersion: HOVER_MODULES_SCHEMA_VERSION,
+    hoverModules: normalizedHoverModules,
     overviewModules: normalizeOverviewModules(safeRaw.overviewModules),
     overviewMetrics: normalizeOverviewMetrics(safeRaw.overviewMetrics),
     showStepTurnRail:

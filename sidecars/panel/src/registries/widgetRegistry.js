@@ -5,6 +5,7 @@
  * live reordering, and clean instance disposal.
  */
 
+import { ActiveModelWidget } from '../components/widgets/ActiveModelWidget.js';
 import { ContextWindowWidget } from '../components/widgets/ContextWindowWidget.js';
 import { LiveActivityWidget } from '../components/widgets/LiveActivityWidget.js';
 import { MetricMatrixWidget } from '../components/widgets/MetricMatrixWidget.js';
@@ -12,6 +13,7 @@ import { QuotaPoolsWidget } from '../components/widgets/QuotaPoolsWidget.js';
 import { t } from '../i18n/index.js';
 
 export const OVERVIEW_WIDGET_KEYS = Object.freeze([
+  'active_model',
   'metrics',
   'context',
   'quotas',
@@ -19,6 +21,12 @@ export const OVERVIEW_WIDGET_KEYS = Object.freeze([
 ]);
 
 export const OVERVIEW_WIDGET_REGISTRY = Object.freeze({
+  active_model: {
+    key: 'active_model',
+    labelKey: 'module.active_model',
+    create: ({ mode, isVisibleFn, preview }) =>
+      ActiveModelWidget({ mode, isVisibleFn, preview }),
+  },
   metrics: {
     key: 'metrics',
     labelKey: 'module.metrics',

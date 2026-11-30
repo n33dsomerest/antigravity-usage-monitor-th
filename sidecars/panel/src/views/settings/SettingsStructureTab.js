@@ -507,7 +507,7 @@ export const SettingsStructureTab = defineComponent({
       items: draftHoverModules,
       options: getOverviewModuleOptions(),
       minItems: 0,
-      maxItems: 4,
+      maxItems: 5,
       emptyHintText: t('settings.str.hoverEmptyHint'),
       addBtnTextFn: (count, max) => t('settings.str.addHoverModule', { count, max }),
       onPreview: (previewItems) => {
@@ -607,7 +607,7 @@ export const SettingsStructureTab = defineComponent({
       items: draftOverviewModules,
       options: getOverviewModuleOptions(),
       minItems: 1,
-      maxItems: 4,
+      maxItems: 5,
       addBtnTextFn: (count, max) => t('settings.str.addOverviewModule', { count, max }),
       onPreview: (previewItems) => {
         draftOverviewModules = normalizeClientOverviewModules(previewItems);
