@@ -1,7 +1,7 @@
 {
   "name": "usage-monitor",
   "displayName": "Usage & Speed Monitor",
-  "version": "1.5.0-th.2",
+  "version": "1.5.0-th.3",
   "description": "ติดตามความเร็วสร้างคำตอบ (TPS), TTFT, Context Window, โควต้าคงเหลือ และประวัติใช้งานแบบเรียลไทม์",
   "logo": "assets/logo.svg",
   "suggestedPrompts": [

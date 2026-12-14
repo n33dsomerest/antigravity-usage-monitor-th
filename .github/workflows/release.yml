@@ -1,0 +1,53 @@
+name: Release Plugin
+
+on:
+  push:
+    tags:
+      - 'v*'
+
+permissions:
+  contents: write
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+
+      - name: Verify bundle and unit tests
+        working-directory: sidecars/panel
+        run: |
+          node --check app.js
+          node --check backend/window-bridge.mjs
+          node --check ../../hooks/active-model-hook.mjs
+          node --test test/antigravity-http-bridge.test.mjs test/active-model.test.mjs
+
+      - name: Package ready-to-extract plugin ZIP
+        env:
+          TAG: ${{ github.ref_name }}
+        run: |
+          mkdir -p dist-stage/usage-monitor
+          rsync -a \
+            --exclude='.git' \
+            --exclude='.github' \
+            --exclude='dist-stage' \
+            --exclude='node_modules' \
+            ./ dist-stage/usage-monitor/
+          (cd dist-stage && zip -rq "../usage-monitor-${TAG}.zip" usage-monitor)
+          ls -lh "usage-monitor-${TAG}.zip"
+
+      - name: Create GitHub Release
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          TAG: ${{ github.ref_name }}
+        run: |
+          gh release create "$TAG" "usage-monitor-${TAG}.zip" \
+            --title "Usage & Speed Monitor ${TAG}" \
+            --generate-notes \
+            --latest

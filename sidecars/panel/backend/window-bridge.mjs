@@ -504,7 +504,9 @@ export function isAntigravityMainPageTarget(target) {
   if (target.type !== 'page') return false;
   const url = String(target.url || '').trim();
   const wsUrl = String(target.webSocketDebuggerUrl || '').trim();
-  const isLoopbackAppPage = /^https:\/\/(127\.0\.0\.1|localhost|\[::1\]):\d+(?:\/|$)/i.test(url);
+  const isLoopbackAppPage =
+    /^https?:\/\/(127\.0\.0\.1|localhost|\[::1\]):\d+(?:\/|$)/i.test(url) &&
+    !/[?&]extension(?:View|Variant)=/i.test(url);
   const isIdeWorkbenchPage = IDE_WORKBENCH_URL_RE.test(url);
   if (!isLoopbackAppPage && !isIdeWorkbenchPage) {
     return false;
@@ -711,7 +713,7 @@ export function associateIdeIframeRoutes(rawTargets, mainTargets, options = unde
 export function isAllowedBridgeOrigin(origin) {
   const text = String(origin || '').trim();
   return (
-    /^https:\/\/(127\.0\.0\.1|localhost|\[::1\]):\d+$/i.test(text) ||
+    /^https?:\/\/(127\.0\.0\.1|localhost|\[::1\]):\d+$/i.test(text) ||
     /^vscode-file:\/\/vscode-app$/i.test(text)
   );
 }

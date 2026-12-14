@@ -18,6 +18,7 @@ import {
   realpathSync,
   renameSync,
   statSync,
+  unlinkSync,
   writeFileSync,
 } from 'node:fs';
 import { homedir } from 'node:os';
@@ -68,7 +69,15 @@ function writeJsonAtomic(filePath, data) {
   try {
     renameSync(tmpPath, filePath);
   } catch {
-    writeFileSync(filePath, JSON.stringify(data), 'utf8');
+    try {
+      writeFileSync(filePath, JSON.stringify(data), 'utf8');
+    } finally {
+      try {
+        unlinkSync(tmpPath);
+      } catch {
+        // Ignore temp cleanup errors
+      }
+    }
   }
 }
 
